@@ -9,6 +9,7 @@ vm.runInNewContext(code,ctx,{filename:'athlete-applied-cases.js'});
 const cases=ctx.window.samboAthleteAppliedCases;
 assert(cases,'Athlete case bank unavailable');
 const titles=Object.keys(cases);
+assert.equal(new Set(Object.values(cases).map(item=>item.id)).size,4,'Case IDs must be unique');
 assert.equal(titles.length,4,'Expected four source-verified athlete cases');
 assert(new Set(Object.values(cases).map(item=>item.correct)).size>=3,'Predictable correct-answer positions');
 const expectedAnswers=["Не допускать к соревнованиям","Свидетельство о рождении и справка с фотографией","Подать сигнал жестом или голосом","Немедленно явиться на ковёр по вызову судейской коллегии"];
@@ -48,7 +49,7 @@ assert.equal(typeof click,'function');
 function makeCard(item){
  const solution={hidden:true},feedback={textContent:'Выберите ответ.'};
  const buttons=item.answers.map((_,i)=>({dataset:{caseChoice:String(i)},pressed:'false',setAttribute(k,v){assert.equal(k,'aria-pressed');this.pressed=v;},closest(){return card;}}));
- const card={querySelectorAll(){return buttons;},querySelector(s){return ({'.sambo-case-solution':solution,'.sambo-case-feedback':feedback,'.sambo-case-question':{textContent:item.question}})[s];}};
+ const card={dataset:{caseId:item.id},querySelectorAll(){return buttons;},querySelector(s){return ({'.sambo-case-solution':solution,'.sambo-case-feedback':feedback,'.sambo-case-question':{textContent:'Edited display text'}})[s];}};
  return {solution,feedback,buttons};
 }
 const cards=titles.map(t=>makeCard(cases[t]));
@@ -57,6 +58,7 @@ for(const [i,title] of titles.entries()){
  const rendered=interactive.window.samboAthleteAppliedCaseCard({title},'athlete');
  assert(rendered.includes('class="sambo-case-solution" hidden'));
  assert(rendered.includes('role="status"'));
+ assert(rendered.includes('data-case-id="'+item.id+'"'));
  assert.equal((rendered.match(/<button type="button"/g)||[]).length,item.answers.length);
  assert.equal(card.solution.hidden,true);
  for(const j of [...item.answers.keys(),item.correct]){
