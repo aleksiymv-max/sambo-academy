@@ -72,5 +72,23 @@ for(const [i,title] of titles.entries()){
   }
  }
 }
+// Malformed choices and unknown case IDs must leave the entire card unchanged.
+for(const [i,title] of titles.entries()){
+ const item=cases[title],card=cards[i],button=card.buttons[0];
+ const snapshot=()=>JSON.stringify([card.solution.hidden,card.feedback.textContent,card.buttons.map(b=>b.pressed)]);
+ const before=snapshot(),original=button.dataset.caseChoice;
+ for(const invalid of ['', '-1', '1.5', 'NaN', ' 0', String(item.answers.length)]){
+  button.dataset.caseChoice=invalid;
+  click({target:{closest(){return button;}}});
+  assert.equal(snapshot(),before,'Invalid choice mutated card: '+invalid);
+ }
+ button.dataset.caseChoice=original;
+ const parent=button.closest();
+ const id=parent.dataset.caseId;
+ parent.dataset.caseId='unknown-case';
+ click({target:{closest(){return button;}}});
+ assert.equal(snapshot(),before,'Unknown case mutated card');
+ parent.dataset.caseId=id;
+}
 click({target:{closest(){return null;}}});
 console.log('PASS: delegated practice handler, all choices, retry and card isolation (DOM double)');
