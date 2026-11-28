@@ -64,8 +64,8 @@ for(const [i,title] of titles.entries()){
  for(const j of [...item.answers.keys(),item.correct]){
   const others=cards.filter(c=>c!==card).map(c=>[c,c.solution.hidden,c.feedback.textContent,c.buttons.map(b=>b.pressed)]);
   click({target:{closest(){return card.buttons[j];}}});
-  assert.equal(card.solution.hidden,false);
-  assert.equal(card.feedback.textContent,j===item.correct?'Верно.':'Неверно. Изучите разбор и попробуйте снова.');
+  assert.equal(card.solution.hidden,j!==item.correct);
+  assert.equal(card.feedback.textContent,j===item.correct?'Верно.':'Неверно. Перечитайте ситуацию и попробуйте снова.');
   assert.deepEqual(card.buttons.map(b=>b.pressed),item.answers.map((_,k)=>String(k===j)));
   for(const [c,hidden,feedback,pressed] of others){
    assert.equal(c.solution.hidden,hidden);assert.equal(c.feedback.textContent,feedback);assert.deepEqual(c.buttons.map(b=>b.pressed),pressed);
