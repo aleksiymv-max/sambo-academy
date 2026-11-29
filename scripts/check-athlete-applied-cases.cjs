@@ -77,7 +77,7 @@ for(const [i,title] of titles.entries()){
  const item=cases[title],card=cards[i],button=card.buttons[0];
  const snapshot=()=>JSON.stringify([card.solution.hidden,card.feedback.textContent,card.buttons.map(b=>b.pressed)]);
  const before=snapshot(),original=button.dataset.caseChoice;
- for(const invalid of ['', '-1', '1.5', 'NaN', ' 0', String(item.answers.length)]){
+ for(const invalid of ['', '-1', '1.5', 'NaN', ' 0', '00', '01', '0002', String(item.answers.length)]){
   button.dataset.caseChoice=invalid;
   click({target:{closest(){return button;}}});
   assert.equal(snapshot(),before,'Invalid choice mutated card: '+invalid);
