@@ -73,7 +73,7 @@
   const feedback=card.querySelector('.sambo-case-feedback');
   if(!solution||!feedback)return;
   const item=byId.get(card.dataset.caseId);
-  if(!item||!buttons.includes(button)||!/^\d+$/.test(button.dataset.caseChoice)||Number(button.dataset.caseChoice)>=item.answers.length)return;
+  if(!item||!buttons.includes(button)||!/^(?:0|[1-9]\d*)$/.test(button.dataset.caseChoice)||Number(button.dataset.caseChoice)>=item.answers.length)return;
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
   const correct=Number(button.dataset.caseChoice)===item.correct;
   feedback.textContent=correct?'Верно.':'Неверно. Перечитайте ситуацию и попробуйте снова.';
