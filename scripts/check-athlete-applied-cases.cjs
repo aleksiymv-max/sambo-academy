@@ -33,6 +33,11 @@ for(const [title,ref] of Object.entries(expected)){
  assert(rendered.includes('Типичная ошибка')&&rendered.includes('Разбор'),'Missing pedagogical elements');
  assert.equal(ctx.window.samboAthleteAppliedCaseCard({title},'judge'),'','Athlete cases visible for referees');
 }
+// Inherited object properties are not lesson titles and must never render a card.
+for(const title of ['constructor','__proto__','toString','hasOwnProperty','unknown-lesson']){
+ assert.equal(ctx.window.samboAthleteAppliedCaseCard({title},'athlete'),'','Unexpected card for '+title);
+}
+assert.equal(ctx.window.samboAthleteAppliedCaseCard({},'athlete'),'','Missing title must not render');
 assert(html.includes('<script src="athlete-applied-cases.js"></script>'),'Case bank not loaded');
 assert(html.includes("practice+(window.samboAthleteAppliedCaseCard?.(p,currentCourse)||'')+"),'Cases not attached to lessons');
 assert(html.includes("return group?.progressIndex??(100+moduleIndex);"),'Progress index changed');
