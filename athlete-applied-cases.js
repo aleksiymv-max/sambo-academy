@@ -52,7 +52,7 @@
  root.samboAthleteAppliedCases=scenarios;
  root.samboAthleteAppliedCaseCard=function(part,course){
   if(course!=='athlete'||!part)return '';
-  const item=scenarios[part.title];if(!item)return '';
+  const item=Object.prototype.hasOwnProperty.call(scenarios,part.title)?scenarios[part.title]:null;if(!item)return '';
   const options=item.answers.map((a,i)=>'<li><button type="button" class="sambo-case-option" data-case-choice="'+i+'" aria-pressed="false">'+escapeHtml(a)+'</button></li>').join('');
   return '<section class="sambo-lesson-intro sambo-athlete-applied-case" data-case-id="'+escapeHtml(item.id)+'">'+
     '<h4>Практическая ситуация спортсмена</h4><p>'+escapeHtml(item.situation)+'</p>'+
