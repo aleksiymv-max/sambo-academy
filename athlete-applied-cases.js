@@ -74,6 +74,8 @@
   if(!solution||!feedback)return;
   const item=byId.get(card.dataset.caseId);
   if(!item||!buttons.includes(button)||!/^(?:0|[1-9]\d*)$/.test(button.dataset.caseChoice)||Number(button.dataset.caseChoice)>=item.answers.length)return;
+  const choices=buttons.map(b=>b.dataset.caseChoice);
+  if(choices.length!==item.answers.length||new Set(choices).size!==choices.length||choices.some(c=>!/^(?:0|[1-9]\d*)$/.test(c)||Number(c)>=item.answers.length))return;
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
   const correct=Number(button.dataset.caseChoice)===item.correct;
   feedback.textContent=correct?'Верно.':'Неверно. Перечитайте ситуацию и попробуйте снова.';
