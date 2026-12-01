@@ -28,10 +28,10 @@ for(const [title,ref] of Object.entries(expected)){
  assert(new Set(item.answers).size===item.answers.length,'Duplicate answer choices');
  assert(Number.isInteger(item.correct)&&item.correct>=0&&item.correct<item.answers.length,'Invalid answer index');
  assert(html.includes("title:'"+title+"'"),'Unpublished target lesson: '+title);
- const rendered=ctx.window.samboAthleteAppliedCaseCard({title},'athlete');
+ const rendered=ctx.window.samboAthleteAppliedCaseCard({title,appliedCaseId:item.id},'athlete');
  assert(rendered.includes(item.ref)&&rendered.includes(item.question),'Rendering missing question/reference');
  assert(rendered.includes('Типичная ошибка')&&rendered.includes('Разбор'),'Missing pedagogical elements');
- assert.equal(ctx.window.samboAthleteAppliedCaseCard({title},'judge'),'','Athlete cases visible for referees');
+ assert.equal(ctx.window.samboAthleteAppliedCaseCard({title,appliedCaseId:item.id},'judge'),'','Athlete cases visible for referees');
 }
 // Inherited object properties are not lesson titles and must never render a card.
 for(const title of ['constructor','__proto__','toString','hasOwnProperty','unknown-lesson']){
@@ -60,7 +60,7 @@ function makeCard(item){
 const cards=titles.map(t=>makeCard(cases[t]));
 for(const [i,title] of titles.entries()){
  const item=cases[title],card=cards[i];
- const rendered=interactive.window.samboAthleteAppliedCaseCard({title},'athlete');
+ const rendered=interactive.window.samboAthleteAppliedCaseCard({title,appliedCaseId:item.id},'athlete');
  assert(rendered.includes('class="sambo-case-solution" hidden'));
  assert(rendered.includes('role="status"'));
  assert(rendered.includes('data-case-id="'+item.id+'"'));
