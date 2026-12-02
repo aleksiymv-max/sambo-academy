@@ -295,6 +295,35 @@ report.totals={
  orphaned_lesson_approval_ids:orphanedLessonApprovals,
  orphaned_exam_approval_ids:orphanedExamApprovals
 };
+
+/* Explicit release gate: ordinary inventory remains usable during editorial work.
+ * This gate is necessary, not sufficient, for release. */
+function releaseEvidenceBlockers(t){
+ const blockers=[];
+ if(!t.lessons || t.editorially_reviewed_lessons!==t.lessons)blockers.push('lesson_reviews');
+ if(!t.active_exam_questions || t.editorially_reviewed_exam_questions!==t.active_exam_questions)blockers.push('exam_reviews');
+ for(const key of ['exact_self_check_duplicates_any_module','exact_exam_question_duplicates','exam_questions_with_duplicate_options','stale_lesson_approvals','stale_exam_approvals']){
+  if(t[key]!==0)blockers.push(key);
+ }
+ for(const key of ['orphaned_lesson_approval_ids','orphaned_exam_approval_ids']){
+  if(!Array.isArray(t[key])||t[key].length)blockers.push(key);
+ }
+ return blockers;
+}
+const completeFixture={lessons:1,editorially_reviewed_lessons:1,active_exam_questions:1,editorially_reviewed_exam_questions:1,exact_self_check_duplicates_any_module:0,exact_exam_question_duplicates:0,exam_questions_with_duplicate_options:0,stale_lesson_approvals:0,stale_exam_approvals:0,orphaned_lesson_approval_ids:[],orphaned_exam_approval_ids:[]};
+assert.deepEqual(releaseEvidenceBlockers(completeFixture),[]);
+for(const [key,value] of Object.entries(completeFixture)){
+ const invalid={...completeFixture,[key]:Array.isArray(value)?['retired']:value===0?1:0};
+ assert.ok(releaseEvidenceBlockers(invalid).length,'Release gate accepted invalid '+key);
+}
+assert.ok(releaseEvidenceBlockers({}).length);
+const releaseBlockers=releaseEvidenceBlockers(report.totals);
+report.editorial_release_gate={passed:releaseBlockers.length===0,blockers:releaseBlockers,scope:'Editorial evidence only; not full release approval'};
+if(process.argv.includes('--release') && releaseBlockers.length){
+ console.error('Judge editorial release blocked: '+releaseBlockers.join(', '));
+ process.exitCode=1;
+}
+
 fs.writeFileSync('judge-review-inventory.json',JSON.stringify(report,null,2)+'\n');
 console.log('Judge evidence ledger: '+report.totals.modules+' modules, '+report.totals.lessons+
  ' lessons, '+report.totals.active_exam_questions+' active exam questions');
