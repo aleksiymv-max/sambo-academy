@@ -30,12 +30,14 @@ window.saveSamboProgress = async function(course,index) {
   if(!p.userId){localStorage.setItem('sambo-demo-'+course+'-'+index,'done');renderStudentDashboard();return true;}
   if(!p.ready||p.error){authMessage('Прогресс пока не сохранён: проверьте подключение базы данных.');return false;}
   const userId=p.userId;
+  const loadId=p.loadId;
+  const isCurrent=()=>p.userId===userId&&p.loadId===loadId;
   try {
     const {error}=await window.samboAuthClient.from('lesson_progress').upsert({user_id:userId,course_key:course,lesson_index:index},{onConflict:'user_id,course_key,lesson_index',ignoreDuplicates:true});
     if(error)throw error;
-    if(p.userId===userId){p.completed.add(progressKey(course,index));renderStudentDashboard();return true;}
+    if(isCurrent()){p.completed.add(progressKey(course,index));renderStudentDashboard();return true;}
     return false;
-  } catch(e) {authMessage('Не удалось сохранить результат в облаке. Повторите ответ позже.');return false;}
+  } catch(e) {if(isCurrent())authMessage('Не удалось сохранить результат в облаке. Повторите ответ позже.');return false;}
 };
 
 
