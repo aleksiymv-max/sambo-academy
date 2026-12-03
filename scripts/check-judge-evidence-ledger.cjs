@@ -71,7 +71,9 @@ function localEditorialEvidenceUrl(value,id,digest,item,readEvidence=path=>fs.re
   const url=new URL(value);
   if(url.protocol!=='https:'||url.hostname!=='github.com'||url.port||url.username||url.password||
      url.search||url.hash)return false;
-  const match=url.pathname.match(/^\/aleksiymv-max\/sambo-academy\/blob\/(?:main|[a-f0-9]{40})\/(docs\/editorial-[a-z0-9._-]+\.md)$/i);
+  // Only main-relative evidence is supported by this working-tree validator.
+  // Immutable commit URLs require a separate git-object reader; fail closed.
+  const match=url.pathname.match(/^\/aleksiymv-max\/sambo-academy\/blob\/main\/(docs\/editorial-[a-z0-9._-]+\.md)$/);
   if(!match||!fs.existsSync(match[1])||!fs.statSync(match[1]).isFile())return false;
   // An unrelated editorial file is not proof of reviewing THIS item.
   // The document must bind its explicit reviewer, date and official source
@@ -133,6 +135,10 @@ for(const change of [
  {source_url:'http://sambo.ru/fake.pdf'},
  {evidence_url:'https://github.com/aleksiymv-max/sambo-academy/blob/main/docs/editorial-not-found.md'},
  {evidence_url:'https://example.com/fake-review'},
+ // Git refs are case-sensitive; MAIN is not main.
+ {evidence_url:synthetic.evidence_url.replace('/blob/main/','/blob/MAIN/')},
+ // Historical URLs must not be validated against a different local document.
+ {evidence_url:synthetic.evidence_url.replace('/blob/main/','/blob/'+ 'a'.repeat(40)+'/')},
  {reviewed_at:'2099-01-01'},
  {reviewed_at:'2026-02-30'},
  {reviewed_by:'automation'}
@@ -295,6 +301,35 @@ report.totals={
  orphaned_lesson_approval_ids:orphanedLessonApprovals,
  orphaned_exam_approval_ids:orphanedExamApprovals
 };
+
+/* Explicit release gate: ordinary inventory remains usable during editorial work.
+ * This gate is necessary, not sufficient, for release. */
+function releaseEvidenceBlockers(t){
+ const blockers=[];
+ if(!t.lessons || t.editorially_reviewed_lessons!==t.lessons)blockers.push('lesson_reviews');
+ if(!t.active_exam_questions || t.editorially_reviewed_exam_questions!==t.active_exam_questions)blockers.push('exam_reviews');
+ for(const key of ['exact_self_check_duplicates_any_module','exact_exam_question_duplicates','exam_questions_with_duplicate_options','stale_lesson_approvals','stale_exam_approvals']){
+  if(t[key]!==0)blockers.push(key);
+ }
+ for(const key of ['orphaned_lesson_approval_ids','orphaned_exam_approval_ids']){
+  if(!Array.isArray(t[key])||t[key].length)blockers.push(key);
+ }
+ return blockers;
+}
+const completeFixture={lessons:1,editorially_reviewed_lessons:1,active_exam_questions:1,editorially_reviewed_exam_questions:1,exact_self_check_duplicates_any_module:0,exact_exam_question_duplicates:0,exam_questions_with_duplicate_options:0,stale_lesson_approvals:0,stale_exam_approvals:0,orphaned_lesson_approval_ids:[],orphaned_exam_approval_ids:[]};
+assert.deepEqual(releaseEvidenceBlockers(completeFixture),[]);
+for(const [key,value] of Object.entries(completeFixture)){
+ const invalid={...completeFixture,[key]:Array.isArray(value)?['retired']:value===0?1:0};
+ assert.ok(releaseEvidenceBlockers(invalid).length,'Release gate accepted invalid '+key);
+}
+assert.ok(releaseEvidenceBlockers({}).length);
+const releaseBlockers=releaseEvidenceBlockers(report.totals);
+report.editorial_release_gate={passed:releaseBlockers.length===0,blockers:releaseBlockers,scope:'Editorial evidence only; not full release approval'};
+if(process.argv.includes('--release') && releaseBlockers.length){
+ console.error('Judge editorial release blocked: '+releaseBlockers.join(', '));
+ process.exitCode=1;
+}
+
 fs.writeFileSync('judge-review-inventory.json',JSON.stringify(report,null,2)+'\n');
 console.log('Judge evidence ledger: '+report.totals.modules+' modules, '+report.totals.lessons+
  ' lessons, '+report.totals.active_exam_questions+' active exam questions');
