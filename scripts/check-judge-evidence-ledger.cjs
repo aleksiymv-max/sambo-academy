@@ -73,7 +73,7 @@ function localEditorialEvidenceUrl(value,id,digest,item,readEvidence=path=>fs.re
      url.search||url.hash)return false;
   // Only main-relative evidence is supported by this working-tree validator.
   // Immutable commit URLs require a separate git-object reader; fail closed.
-  const match=url.pathname.match(/^\/aleksiymv-max\/sambo-academy\/blob\/main\/(docs\/editorial-[a-z0-9._-]+\.md)$/i);
+  const match=url.pathname.match(/^\/aleksiymv-max\/sambo-academy\/blob\/main\/(docs\/editorial-[a-z0-9._-]+\.md)$/);
   if(!match||!fs.existsSync(match[1])||!fs.statSync(match[1]).isFile())return false;
   // An unrelated editorial file is not proof of reviewing THIS item.
   // The document must bind its explicit reviewer, date and official source
@@ -135,6 +135,8 @@ for(const change of [
  {source_url:'http://sambo.ru/fake.pdf'},
  {evidence_url:'https://github.com/aleksiymv-max/sambo-academy/blob/main/docs/editorial-not-found.md'},
  {evidence_url:'https://example.com/fake-review'},
+ // Git refs are case-sensitive; MAIN is not main.
+ {evidence_url:synthetic.evidence_url.replace('/blob/main/','/blob/MAIN/')},
  // Historical URLs must not be validated against a different local document.
  {evidence_url:synthetic.evidence_url.replace('/blob/main/','/blob/'+ 'a'.repeat(40)+'/')},
  {reviewed_at:'2099-01-01'},
