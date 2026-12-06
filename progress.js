@@ -3,7 +3,8 @@ window.samboProgress = {userId:null,completed:new Set(),ready:false,error:false,
 window.progressKey = (course,index) => course + ':' + index;
 window.progressDone = (course,index) => {
   if (window.samboProgress.userId) return window.samboProgress.completed.has(progressKey(course,index));
-  return localStorage.getItem('sambo-demo-'+course+'-'+index)==='done';
+  try { return localStorage.getItem('sambo-demo-'+course+'-'+index)==='done'; }
+  catch(e) { return false; }
 };
 window.loadSamboProgress = async function(user) {
   const p=window.samboProgress;
@@ -28,7 +29,11 @@ window.loadSamboProgress = async function(user) {
 };
 window.saveSamboProgress = async function(course,index) {
   const p=window.samboProgress;
-  if(!p.userId){localStorage.setItem('sambo-demo-'+course+'-'+index,'done');renderStudentDashboard();return true;}
+  if(!p.userId){
+    try { localStorage.setItem('sambo-demo-'+course+'-'+index,'done'); }
+    catch(e) { authMessage('Не удалось сохранить прогресс в браузере. Проверьте настройки хранилища и свободное место.'); return false; }
+    renderStudentDashboard();return true;
+  }
   if(!p.ready||p.error){authMessage('Прогресс пока не сохранён: проверьте подключение базы данных.');return false;}
   const userId=p.userId;
   const sessionId=p.sessionId;
