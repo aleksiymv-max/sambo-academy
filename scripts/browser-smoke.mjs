@@ -287,12 +287,31 @@ check('expanded judge progress IDs are unique',new Set(judgeModules.map(g=>g.pro
  const judgeQuizLength=await page.evaluate(()=>samboActiveQuiz.length);
  check('judge final exam creates all 24 questions',judgeQuizLength===24);
  if(judgeQuizLength===24){
+  await page.evaluate(()=>{
+   const key='sambo-demo-judge-2100';
+   localStorage.removeItem(key);
+   window.__guestOriginalSetItem=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(k,v){
+    if(this===localStorage&&k===key)throw new DOMException('Test quota failure','QuotaExceededError');
+    return window.__guestOriginalSetItem.call(this,k,v);
+   };
+  });
   for(let j=0;j<judgeQuizLength;j++){
    const correct=await page.evaluate(()=>samboActiveQuiz[currentQuestion].correct);
    await page.locator('#answers button.answer').nth(correct).click();
    await page.locator('#answers button.btn').first().click();
   }
-  await page.waitForTimeout(200);
+  try {
+   await page.locator('#answers button[onclick="samboRetrySave()"]').waitFor({state:'visible',timeout:5000});
+   check('LOCAL guest quota failure is visible on exam screen',
+    await page.locator('#feedback').isVisible()&&(await page.locator('#feedback').textContent()).includes('результат пока не сохранён'));
+   check('LOCAL guest quota failure does not mark completion',await page.evaluate(()=>!progressDone('judge',2100)));
+  } finally {
+   await page.evaluate(()=>{Storage.prototype.setItem=window.__guestOriginalSetItem;delete window.__guestOriginalSetItem;});
+  }
+  await page.locator('#answers button[onclick="samboRetrySave()"]').click();
+  await page.waitForFunction(()=>document.getElementById('feedback').textContent==='Результат сохранён.');
+  check('LOCAL guest retry visibly confirms saving',await page.locator('#feedback').isVisible());
   check('new judge exam persists versioned completion',await page.evaluate(()=>localStorage.getItem('sambo-demo-judge-2100')==='done'&&localStorage.getItem('sambo-demo-judge-1100')!=='done'));
   await page.reload({waitUntil:'domcontentloaded'});
   check('new judge completion survives reload',await page.evaluate(()=>progressDone('judge',2100)&&!progressDone('judge',1100)));
