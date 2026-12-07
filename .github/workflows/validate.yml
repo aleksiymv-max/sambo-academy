@@ -197,6 +197,8 @@ jobs:
         run: node scripts/check-progress-load-races-2026.cjs
       - name: Verify progress session generation regressions
         run: node --test tests/progress-session-generation.test.cjs
+      - name: Verify guest progress storage regressions
+        run: node --test tests/guest-storage.test.cjs
 
       - name: Verify 16 independent exam keys and article-specific explanations (arts 3, 5, 7–11)
         run: node scripts/check-exam-admission-participants-2026.cjs
